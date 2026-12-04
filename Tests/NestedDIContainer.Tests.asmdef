@@ -1,0 +1,12 @@
+{
+    "name": "NestedDIContainer.Tests",
+    "references": [
+        "NestedDIContainer.Runtime"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}
