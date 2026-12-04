@@ -9,14 +9,20 @@ namespace TanitakaTech.NestedDIContainer
 {
     public class ScopeContainer
     {
-        private readonly Dictionary<IntPtr, object> _value = new Dictionary<IntPtr, object>();
+        private readonly Dictionary<IntPtr, object> _value;
         private readonly IScope _scope;
         private readonly ScopeContainer _parentScopeContainer;
         public IScope Scope => _scope;
         public IScope ParentScope => _parentScopeContainer?.Scope;
 
         public ScopeContainer(IScope scope, ScopeContainer parentScopeContainer)
+            : this(scope, parentScopeContainer, 0)
         {
+        }
+
+        public ScopeContainer(IScope scope, ScopeContainer parentScopeContainer, int initialCapacity)
+        {
+            _value = new Dictionary<IntPtr, object>(initialCapacity);
             _scope = scope;
             _parentScopeContainer = parentScopeContainer;
         }
