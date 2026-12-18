@@ -14,6 +14,13 @@ namespace TanitakaTech.NestedDIContainer.Runtime
         bool TryInject(ScopeContainer scope, Type runtimeType);
     }
 
+    /// <summary>Typed assignment for supported members in the container's ordered reflection plan.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public interface IGeneratedMemberInjection
+    {
+        bool TryInjectMember(ScopeContainer scope, Type runtimeType, Type declaringType, string name, bool isProperty, bool optional);
+    }
+
     /// <summary>Typed resolution with the argument checks used by reflection member assignment.</summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static class GeneratedDependency

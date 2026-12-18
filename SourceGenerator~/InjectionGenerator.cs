@@ -32,13 +32,15 @@ namespace TanitakaTech.NestedDIContainer.Generator
                 !declaration.Modifiers.Any(SyntaxKind.PartialKeyword) ||
                 declaration.Modifiers.Any(token => token.ValueText == "file") ||
                 declaration.Members.OfType<EventFieldDeclarationSyntax>().Any(member => member.AttributeLists.Count != 0) ||
-                target.Interfaces.Any(type => type.ToDisplayString() == RuntimeNamespace + "IGeneratedInjection") ||
-                HasUnsupportedBase(target))
+                target.Interfaces.Any(type =>
+                    type.ToDisplayString() == RuntimeNamespace + "IGeneratedInjection" ||
+                    type.ToDisplayString() == RuntimeNamespace + "IGeneratedMemberInjection"))
             {
                 return;
             }
 
-            var assignments = new List<(int group, int position, string code)>();
+            var useReflectionPlan = NeedsReflectionPlan(target);
+            var assignments = new List<(int group, int position, string name, string code)>();
             foreach (var member in target.GetMembers())
             {
                 var attributes = member.GetAttributes().Where(IsInjectionAttribute).ToArray();
@@ -97,7 +99,7 @@ namespace TanitakaTech.NestedDIContainer.Generator
                         " } catch (global::System.Exception error) { throw new global::System.Reflection.TargetInvocationException(error); }";
                 }
 
-                assignments.Add((group, position,
+                assignments.Add((group, position, member.Name,
                     $"var {local} = global::{RuntimeNamespace}GeneratedDependency.{resolve}<{typeName}>(scope);\n" + assignment));
             }
 
@@ -112,16 +114,34 @@ namespace TanitakaTech.NestedDIContainer.Generator
                 source.AppendLine($"namespace {target.ContainingNamespace.ToDisplayString()} {{");
             }
 
-            var contract = "global::" + RuntimeNamespace + "IGeneratedInjection";
+            var contract = "global::" + RuntimeNamespace + (useReflectionPlan ? "IGeneratedMemberInjection" : "IGeneratedInjection");
             source.AppendLine($"partial class @{target.Name} : {contract} {{");
-            source.AppendLine($"bool {contract}.TryInject(global::TanitakaTech.NestedDIContainer.ScopeContainer scope, global::System.Type runtimeType) {{");
-            source.AppendLine($"if (runtimeType != typeof(@{target.Name})) return false;");
-            foreach (var assignment in assignments.OrderBy(item => item.group).ThenBy(item => item.position))
+            if (useReflectionPlan)
             {
-                source.AppendLine(assignment.code);
+                source.AppendLine($"bool {contract}.TryInjectMember(global::TanitakaTech.NestedDIContainer.ScopeContainer scope, global::System.Type runtimeType, global::System.Type declaringType, string name, bool isProperty, bool optional) {{");
+                source.AppendLine($"if (runtimeType != typeof(@{target.Name}) || declaringType != runtimeType) return false;");
+                source.AppendLine("switch (name, isProperty, optional) {");
+                foreach (var assignment in assignments)
+                {
+                    var isProperty = assignment.group >= 2 ? "true" : "false";
+                    var isOptional = assignment.group % 2 == 1 ? "true" : "false";
+                    source.AppendLine($"case ({SymbolDisplay.FormatLiteral(assignment.name, true)}, {isProperty}, {isOptional}): {{");
+                    source.AppendLine(assignment.code);
+                    source.AppendLine("return true; }");
+                }
+                source.AppendLine("default: return false; } } }");
             }
+            else
+            {
+                source.AppendLine($"bool {contract}.TryInject(global::TanitakaTech.NestedDIContainer.ScopeContainer scope, global::System.Type runtimeType) {{");
+                source.AppendLine($"if (runtimeType != typeof(@{target.Name})) return false;");
+                foreach (var assignment in assignments.OrderBy(item => item.group).ThenBy(item => item.position))
+                {
+                    source.AppendLine(assignment.code);
+                }
 
-            source.AppendLine("return true; } }");
+                source.AppendLine("return true; } }");
+            }
             if (!target.ContainingNamespace.IsGlobalNamespace)
             {
                 source.AppendLine("}");
@@ -132,7 +152,7 @@ namespace TanitakaTech.NestedDIContainer.Generator
             context.AddSource(hintName + ".Injection.g.cs", source.ToString());
         }
 
-        private static bool HasUnsupportedBase(INamedTypeSymbol target)
+        private static bool NeedsReflectionPlan(INamedTypeSymbol target)
         {
             for (var current = target.BaseType; current != null; current = current.BaseType)
             {
