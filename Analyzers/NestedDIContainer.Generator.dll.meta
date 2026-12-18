@@ -1,0 +1,22 @@
+fileFormatVersion: 2
+guid: 1c4db62bfcc34b858a679ce9def5e7b7
+labels:
+- RoslynAnalyzer
+PluginImporter:
+  serializedVersion: 2
+  defineConstraints: []
+  isPreloaded: 0
+  isOverridable: 0
+  isExplicitlyReferenced: 0
+  validateReferences: 0
+  platformData:
+  - first:
+      Any:
+    second:
+      enabled: 0
+      settings: {}
+  - first:
+      Editor: Editor
+    second:
+      enabled: 0
+      settings: {}
