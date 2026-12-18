@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>NestedDIContainer.Runtime</AssemblyName>
+    <DefineConstants Condition="'$(OptionalInjection)' != 'false'">$(DefineConstants);USE_INJECT_OPTIONAL</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../../src/NestedDIContainer/Runtime/**/*.cs" />
+  </ItemGroup>
+</Project>

@@ -6,7 +6,8 @@
     <DefineConstants Condition="'$(GenerateInjection)' != 'false'">$(DefineConstants);EXPECT_GENERATOR</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../src/NestedDIContainer/Runtime/**/*.cs" />
+    <Compile Remove="CrossAssembly/**/*.cs" />
+    <ProjectReference Include="CrossAssembly/Base/Base.csproj" />
     <ProjectReference Include="../NestedDIContainer.Generator.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false"
                       Condition="'$(GenerateInjection)' != 'false' and '$(PackagedGenerator)' != 'true'" />

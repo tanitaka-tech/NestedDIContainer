@@ -131,6 +131,12 @@ namespace TanitakaTech.NestedDIContainer
             }
 
             var targets = GetInjectionTargets(runtimeType);
+            if (injectableObject is IGeneratedMemberInjection generatedMembers)
+            {
+                InjectMembers(injectableObject, runtimeType, targets, generatedMembers);
+                return;
+            }
+
             foreach (var field in targets.Fields)
             {
                 field.SetValue(injectableObject, Resolve(field.FieldType));
@@ -147,6 +153,33 @@ namespace TanitakaTech.NestedDIContainer
             foreach (var prop in targets.OptionalProperties)
             {
                 prop.SetValue(injectableObject, TryResolve(prop.PropertyType));
+            }
+        }
+
+        private void InjectMembers(object target, Type runtimeType, InjectionTargets targets, IGeneratedMemberInjection generated)
+        {
+            foreach (var field in targets.Fields)
+            {
+                if (!generated.TryInjectMember(this, runtimeType, field.DeclaringType, field.Name, false, false))
+                    field.SetValue(target, Resolve(field.FieldType));
+            }
+
+            foreach (var field in targets.OptionalFields)
+            {
+                if (!generated.TryInjectMember(this, runtimeType, field.DeclaringType, field.Name, false, true))
+                    field.SetValue(target, TryResolve(field.FieldType));
+            }
+
+            foreach (var property in targets.Properties)
+            {
+                if (!generated.TryInjectMember(this, runtimeType, property.DeclaringType, property.Name, true, false))
+                    property.SetValue(target, Resolve(property.PropertyType));
+            }
+
+            foreach (var property in targets.OptionalProperties)
+            {
+                if (!generated.TryInjectMember(this, runtimeType, property.DeclaringType, property.Name, true, true))
+                    property.SetValue(target, TryResolve(property.PropertyType));
             }
         }
     }

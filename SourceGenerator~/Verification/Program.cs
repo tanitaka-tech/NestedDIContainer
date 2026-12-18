@@ -2,6 +2,8 @@
 using System;
 using System.Diagnostics;
 using System.Reflection;
+using CrossAssembly;
+using System.Linq;
 using TanitakaTech.NestedDIContainer;
 using TanitakaTech.NestedDIContainer.Runtime;
 
@@ -68,7 +70,8 @@ values.Inject(unsupported);
 Check(unsupported.Number == 42 && unsupported.Text == "required", "Unsupported type retains reflection");
 
 var inherited = new InheritsInjection();
-Check((object)inherited is not IGeneratedInjection, "Inherited injection prevents generation");
+Check((object)inherited is not IGeneratedInjection, "Inherited injection uses the ordered member plan");
+VerifyGeneratedMembers(inherited);
 scope.Inject(inherited);
 Check(inherited.Inherited == "required" && inherited.Local == "required", "Inherited injection retains both members");
 
@@ -88,7 +91,37 @@ wrongType.Bind(typeof(string), new object());
 Throws<ArgumentException>(() => wrongType.Inject(error));
 Check(error.Calls == 1, "Wrong type fails before invoking setter");
 
+var hybrid = new CrossAssemblyGenerated();
+var reflection = new CrossAssemblyReflection();
+VerifyGeneratedMembers(hybrid);
+scope.Inject(hybrid);
+scope.Inject(reflection);
+Check(hybrid.Value == reflection.Value && hybrid.BaseValue == reflection.BaseValue && hybrid.BaseValue != null,
+    "Hidden fields of different declaring types are assigned separately");
+Check(hybrid.Ignored == null && reflection.Ignored == null, "Private base fields remain unassigned");
+Check(hybrid.Calls.SequenceEqual(reflection.Calls) && hybrid.Calls.Count >= 2,
+    "Cross-assembly setters match reflection ordering and execute once");
+scope.Inject(hybrid);
+Check(hybrid.Calls.SequenceEqual(reflection.Calls.Concat(reflection.Calls)),
+    "A second explicit injection reuses the plan without duplicating setters");
+var unknownDerived = new CrossAssemblyUnmarkedDerived();
+scope.Inject(unknownDerived);
+Check(unknownDerived.Local != null && unknownDerived.Value == null && unknownDerived.BaseValue != null,
+    "Unmarked derived target remains reflection-only");
+var hybridThrowing = new CrossAssemblyThrowing();
+Throws<TargetInvocationException>(() => scope.Inject(hybridThrowing), e => e.InnerException is InvalidOperationException);
+Check(hybridThrowing.Errors == 1, "Cross-assembly throwing setter is not repeated");
+
 Console.WriteLine("Injection regression checks passed.");
+
+static void VerifyGeneratedMembers(object target)
+{
+#if EXPECT_GENERATOR
+    Check(target is IGeneratedMemberInjection, "Generator emits the ordered member contract");
+#else
+    Check(target is not IGeneratedMemberInjection, "Ordered member plan falls back without the generator");
+#endif
+}
 
 static void VerifyGenerated(object target)
 {
@@ -212,4 +245,44 @@ class ReflectionTarget
     [Inject] private string _text;
     [Inject] private Uri _uri;
     public bool IsInjected => _text != null && _uri != null;
+}
+
+[GenerateInjection]
+partial class CrossAssemblyGenerated : ExternalBase
+{
+    [Inject] private new string Shared;
+    public string Value => Shared;
+    [Inject] private string Setter { set => Calls.Add($"derived required {value} {Shared != null}"); }
+#if USE_INJECT_OPTIONAL
+    [InjectOptional] private Version OptionalLocal { set => Calls.Add($"derived optional {value} {OptionalField == null}"); }
+#endif
+}
+
+class CrossAssemblyReflection : ExternalBase
+{
+    [Inject] private new string Shared;
+    public string Value => Shared;
+    [Inject] private string Setter { set => Calls.Add($"derived required {value} {Shared != null}"); }
+#if USE_INJECT_OPTIONAL
+    [InjectOptional] private Version OptionalLocal { set => Calls.Add($"derived optional {value} {OptionalField == null}"); }
+#endif
+}
+
+class CrossAssemblyUnmarkedDerived : CrossAssemblyGenerated
+{
+    [Inject] public Uri Local { get; private set; }
+}
+
+[GenerateInjection]
+partial class CrossAssemblyThrowing : ExternalBase
+{
+    public int Errors { get; private set; }
+    [Inject] private string Setter
+    {
+        set
+        {
+            Errors++;
+            throw new InvalidOperationException();
+        }
+    }
 }
