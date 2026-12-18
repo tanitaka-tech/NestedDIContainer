@@ -40,7 +40,7 @@ public partial class Controller
 - 生成器がない場合、アノテーションがない場合、実行時の型が生成対象の派生型の場合、および注入に対応外のメンバーや基底クラスが関わる場合は、型全体を従来のリフレクションで処理します。依存解決に失敗したときは例外を返します。呼び出しを繰り返すと、その都度注入します。
 - 生成経路は静的に参照される型付き代入とインターフェース呼び出しを使用します。反射経路に必要なメンバーには、使用先の Managed Stripping Level に応じて従来どおり保持設定をしてください。
 
-リポジトリ内の `Analyzers/NestedDIContainer.Generator.dll` は `RoslynAnalyzer` として Unity に取り込まれます。
+リポジトリ内の `src/NestedDIContainer/Analyzers/NestedDIContainer.Generator.dll` は `RoslynAnalyzer` として Unity に取り込まれ、ランタイムの asmdef を参照するアセンブリにも適用されます。
 Unity 6 の [Source Generator の手順](https://docs.unity3d.com/6000.0/Documentation/Manual/create-source-generator.html) に合わせて .NET Standard 2.0 と Roslyn 4.3.0 を使用します。
 別の Roslyn バージョンを使う Editor では、生成器を含まない状態でもランタイム API と反射経路を使用できます。
 
@@ -50,7 +50,7 @@ Unity 6 の [Source Generator の手順](https://docs.unity3d.com/6000.0/Documen
 
 ```sh
 dotnet build 'SourceGenerator~' -c Release
-cp 'SourceGenerator~/bin/Release/netstandard2.0/NestedDIContainer.Generator.dll' Analyzers/
+cp 'SourceGenerator~/bin/Release/netstandard2.0/NestedDIContainer.Generator.dll' src/NestedDIContainer/Analyzers/
 dotnet run --project 'SourceGenerator~/Verification' -c Release
 dotnet run --project 'SourceGenerator~/Verification' -c Release -p:PackagedGenerator=true
 dotnet run --project 'SourceGenerator~/Verification' -c Release -p:GenerateInjection=false

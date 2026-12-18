@@ -10,7 +10,7 @@
     <ProjectReference Include="../NestedDIContainer.Generator.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false"
                       Condition="'$(GenerateInjection)' != 'false' and '$(PackagedGenerator)' != 'true'" />
-    <Analyzer Include="../../Analyzers/NestedDIContainer.Generator.dll"
+    <Analyzer Include="../../src/NestedDIContainer/Analyzers/NestedDIContainer.Generator.dll"
               Condition="'$(GenerateInjection)' != 'false' and '$(PackagedGenerator)' == 'true'" />
   </ItemGroup>
 </Project>
