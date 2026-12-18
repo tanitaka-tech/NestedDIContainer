@@ -1,0 +1,24 @@
+name: Generated injection
+
+on:
+  pull_request:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - name: Verify generated and reflection injection
+        run: |
+          dotnet run --project 'SourceGenerator~/Verification' -c Release
+          dotnet run --project 'SourceGenerator~/Verification' -c Release -p:PackagedGenerator=true
+          dotnet run --project 'SourceGenerator~/Verification' -c Release -p:GenerateInjection=false
+          dotnet run --project 'SourceGenerator~/Verification' -c Release -p:OptionalInjection=false

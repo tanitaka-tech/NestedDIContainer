@@ -124,7 +124,13 @@ namespace TanitakaTech.NestedDIContainer
 
         public void Inject(object injectableObject)
         {
-            var targets = GetInjectionTargets(injectableObject.GetType());
+            var runtimeType = injectableObject.GetType();
+            if (injectableObject is IGeneratedInjection generated && generated.TryInject(this, runtimeType))
+            {
+                return;
+            }
+
+            var targets = GetInjectionTargets(runtimeType);
             foreach (var field in targets.Fields)
             {
                 field.SetValue(injectableObject, Resolve(field.FieldType));
