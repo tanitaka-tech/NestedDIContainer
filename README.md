@@ -52,6 +52,7 @@ Unity 6 の [Source Generator の手順](https://docs.unity3d.com/6000.0/Documen
 dotnet build 'SourceGenerator~' -c Release
 cp 'SourceGenerator~/bin/Release/netstandard2.0/NestedDIContainer.Generator.dll' Analyzers/
 dotnet run --project 'SourceGenerator~/Verification' -c Release
+dotnet run --project 'SourceGenerator~/Verification' -c Release -p:PackagedGenerator=true
 dotnet run --project 'SourceGenerator~/Verification' -c Release -p:GenerateInjection=false
 dotnet run --project 'SourceGenerator~/Verification' -c Release -p:OptionalInjection=false
 ```

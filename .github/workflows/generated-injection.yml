@@ -19,5 +19,6 @@ jobs:
       - name: Verify generated and reflection injection
         run: |
           dotnet run --project 'SourceGenerator~/Verification' -c Release
+          dotnet run --project 'SourceGenerator~/Verification' -c Release -p:PackagedGenerator=true
           dotnet run --project 'SourceGenerator~/Verification' -c Release -p:GenerateInjection=false
           dotnet run --project 'SourceGenerator~/Verification' -c Release -p:OptionalInjection=false
